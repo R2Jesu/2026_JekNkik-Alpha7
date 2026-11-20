@@ -10,24 +10,28 @@ import com.revrobotics.PersistMode;
 import com.revrobotics.ResetMode;
 import com.revrobotics.spark.ClosedLoopSlot;
 import com.revrobotics.spark.FeedbackSensor;
-import com.revrobotics.spark.SparkBase.ControlType;
+import com.revrobotics.spark.SparkLowLevel.ControlType;
 import com.revrobotics.spark.SparkClosedLoopController;
 import com.revrobotics.spark.SparkLowLevel.MotorType;
 import com.revrobotics.spark.SparkMax;
 import com.revrobotics.spark.config.SparkMaxConfig;
 
-import org.wpilib.shuffleboard.BuiltInWidgets;
+/* import org.wpilib.shuffleboard.BuiltInWidgets;
 import org.wpilib.shuffleboard.Shuffleboard;
-import org.wpilib.smartdashboard.SmartDashboard;
+import org.wpilib.smartdashboard.SmartDashboard; */
 import org.wpilib.command2.Command;
 import org.wpilib.command2.SubsystemBase;
+import org.wpilib.hardware.bus.CANPort;
+
 import frc.robot.Constants;
 import org.wpilib.networktables.GenericEntry;
+import org.wpilib.telemetry.Telemetry;
+import org.wpilib.telemetry.TelemetryTable;
 
 public class R2Jesu_ShooterSubsystem extends SubsystemBase {
-  private SparkMax shooterMotor = new SparkMax(52, MotorType.kBrushless);
-  private SparkMax kickerbarMotor = new SparkMax(53, MotorType.kBrushed);
-  private SparkMax kickerbar2Motor = new SparkMax(55, MotorType.kBrushless);
+  private SparkMax shooterMotor = new SparkMax(CANPort.CAN_D0, 52, MotorType.kBrushless);
+  private SparkMax kickerbarMotor = new SparkMax(CANPort.CAN_D0, 53, MotorType.kBrushed);
+  private SparkMax kickerbar2Motor = new SparkMax(CANPort.CAN_D0, 55, MotorType.kBrushless);
   private GenericEntry ThrowRpmEntry;
   /** Creates a new R2Jesu_ShooterSubsystem. */
   private final SparkClosedLoopController shooterController =
@@ -36,7 +40,7 @@ public class R2Jesu_ShooterSubsystem extends SubsystemBase {
   public R2Jesu_ShooterSubsystem() {
     // Query some boolean state, such as a digital sensor.
     SparkMaxConfig shooterConfig = new SparkMaxConfig();
-    shooterConfig.encoder.positionConversionFactor(1).velocityConversionFactor(1);
+    /* shooterConfig.encoder.positionConversionFactor(1).velocityConversionFactor(1); // TODO: does not have a fix right now */
 
     shooterConfig
         .closedLoop
@@ -48,12 +52,13 @@ public class R2Jesu_ShooterSubsystem extends SubsystemBase {
 
     shooterMotor.configure(
         shooterConfig, ResetMode.kResetSafeParameters, PersistMode.kNoPersistParameters);
-    ThrowRpmEntry =
+/*     ThrowRpmEntry =
         Shuffleboard.getTab("Throw")
             .add("Throw RPM", Constants.kDefaultShootSpeed)
             .withWidget(BuiltInWidgets.kNumberSlider)
             .withProperties(Map.of("min", 1000, "max", 5000))
-            .getEntry();
+            .getEntry(); */
+            // TODO: add slider in different dashboard; maybe create directly in Elastic
   }
 
   /**
@@ -90,23 +95,23 @@ public class R2Jesu_ShooterSubsystem extends SubsystemBase {
       kickerbarMotor.set(0.0);
       kickerbar2Motor.set(0.0);
     } */
-    SmartDashboard.putNumber("Subsystem shoot speed", speed);
+    Telemetry.log("Subsystem shoot speed", speed);
   }
 
   @Override
   public void periodic() {
-    if ((shooterController.getSetpoint() > 0.0  
-        && (shooterMotor.getEncoder().getVelocity() >= (shooterController.getSetpoint() * .80)))) {
-      kickerbarMotor.set(-1.0);
-      kickerbar2Motor.set(.10);
+    if ((shooterController.getSetpoint().get() > 0.0  
+        && (shooterMotor.getEncoder().getVelocity().get() >= (shooterController.getSetpoint().get() * .80)))) {
+      kickerbarMotor.setThrottle(-1.0);
+      kickerbar2Motor.setThrottle(.10);
     } else {
-      kickerbarMotor.set(0.0);
-      kickerbar2Motor.set(0.0);
+      kickerbarMotor.setThrottle(0.0);
+      kickerbar2Motor.setThrottle(0.0);
     }
-    SmartDashboard.putNumber("Shoot setpoint", shooterController.getSetpoint());
-    SmartDashboard.putNumber("Actual Speed", shooterMotor.getEncoder().getVelocity());
-    SmartDashboard.putNumber("Current", shooterMotor.getOutputCurrent());
-    SmartDashboard.putNumber("BusVolt", shooterMotor.getBusVoltage());
+    Telemetry.log("Shoot setpoint", shooterController.getSetpoint());
+    Telemetry.log("Actual Speed", shooterMotor.getEncoder().getVelocity());
+    Telemetry.log("Current", shooterMotor.getOutputCurrent());
+    Telemetry.log("BusVolt", shooterMotor.getBusVoltage());
   }
 
   @Override

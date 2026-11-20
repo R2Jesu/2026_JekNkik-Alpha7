@@ -24,12 +24,14 @@ import org.wpilib.command2.Command;
 import org.wpilib.command2.SubsystemBase;
 import java.util.Map;
 import org.wpilib.hardware.bus.CANPort;
+import org.wpilib.telemetry.Telemetry;
+import org.wpilib.telemetry.TelemetryTable;
 
 public class R2Jesu_IntakeSubsystem extends SubsystemBase {
 
   private SparkMax intake_armMotor = new SparkMax(CANPort.CAN_D0, 51, MotorType.kBrushless); // TODO: canport device id and motor type
   private SparkMax intake_wheelsMotor = new SparkMax(CANPort.CAN_D0, 54, MotorType.kBrushless);
-  private Encoder intake_armEncoder = new Encoder(0, 1, true, CounterBase.EncodingType.k4X);
+  private Encoder intake_armEncoder = new Encoder(0, 1, true, CounterBase.EncodingType.X4);
 
   // use the revrobotics encoder in a closed loop for the wheels
   private final SparkClosedLoopController intake_wheelController =
@@ -53,7 +55,7 @@ public class R2Jesu_IntakeSubsystem extends SubsystemBase {
   public R2Jesu_IntakeSubsystem() {
     // constructor
     SparkMaxConfig wheelsConfig = new SparkMaxConfig();
-    wheelsConfig.encoder.positionConversionFactor(1).velocityConversionFactor(1);
+    // wheelsConfig.encoder.positionConversionFactor(1).velocityConversionFactor(1); // TODO: does not have a fix right now
 
     wheelsConfig
         .closedLoop
@@ -67,12 +69,13 @@ public class R2Jesu_IntakeSubsystem extends SubsystemBase {
         wheelsConfig, ResetMode.kResetSafeParameters, PersistMode.kNoPersistParameters);
     // Create a Shuffleboard number slider on the "Intake" tab for runtime tuning.
     // Range 0..9000, initial value from intake_lower_wheel_rpm.
-    intakeRpmEntry =
+    /* intakeRpmEntry =
         Shuffleboard.getTab("Intake")
             .add("Intake RPM", intake_lower_wheel_rpm)
             .withWidget(BuiltInWidgets.kNumberSlider)
             .withProperties(Map.of("min", 0, "max", 6000))
-            .getEntry();
+            .getEntry(); */
+            // TODO: add slider in different dashboard; maybe create directly in Elastic
   }
 
   /**
@@ -123,7 +126,7 @@ public class R2Jesu_IntakeSubsystem extends SubsystemBase {
 
   // moves the intake arm at designated speed
   public void moveArm(double speed) {
-    intake_armMotor.set(speed);
+    intake_armMotor.setThrottle(speed);
   }
 
   /**
@@ -135,7 +138,7 @@ public class R2Jesu_IntakeSubsystem extends SubsystemBase {
     // attempt to set closed-loop velocity reference. If your REV API
     // has a different ControlType name, update it accordingly.
     // Log the requested setpoint for debugging
-    SmartDashboard.putNumber("intakeWheelTargetRpm", rpm);
+    Telemetry.log("intakeWheelTargetRpm", rpm);
 
     intake_wheelController.setSetpoint(rpm, ControlType.kVelocity, ClosedLoopSlot.kSlot0);
   }
@@ -143,8 +146,8 @@ public class R2Jesu_IntakeSubsystem extends SubsystemBase {
   @Override
   public void periodic() {
     // This method will be called once per scheduler run
-    SmartDashboard.putNumber("encoderdistance", intake_armEncoder.getDistance());
-    SmartDashboard.putBoolean("isIntakeLowered", !isIntakeRaised());
+    Telemetry.log("encoderdistance", intake_armEncoder.getDistance());
+    Telemetry.log("isIntakeLowered", !isIntakeRaised());
     down_pidOutput =
         m_armDownController.calculate(
             intake_armEncoder.getDistance(), intake_armPositions[targetPosition]);
