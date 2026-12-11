@@ -18,7 +18,9 @@ import org.wpilib.driverstation.MatchType;
 import org.wpilib.driverstation.DriverStationErrors;
 import org.wpilib.driverstation.Alliance;
 import org.wpilib.system.Timer;
-import org.wpilib.smartdashboard.SmartDashboard;
+import org.wpilib.tunable.Selectable;
+import org.wpilib.tunable.Tunable;
+import org.wpilib.telemetry.Telemetry;
 import org.wpilib.command2.Command;
 import org.wpilib.command2.button.CommandXboxController;
 import frc.robot.Constants;
@@ -31,6 +33,7 @@ import frc.robot.utilities.LimelightHelpers.PoseEstimate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+
 
 /** Aims with limelight */
 public class R2Jesu_ShooterModeShootWithLimelight extends Command {
@@ -200,7 +203,7 @@ public class R2Jesu_ShooterModeShootWithLimelight extends Command {
     } else {
       m_rotation = 0.0;
     }
-    SmartDashboard.putNumber("new angle", m_newAngleHeading);
+    Telemetry.log("new angle", m_newAngleHeading);
 
     // Here add if the tag value is not a hub tag also do not rotate
     if (!(goodTags.contains(LimelightHelpers.getFiducialID(Constants.kLimelightName)))) {
@@ -224,8 +227,8 @@ public class R2Jesu_ShooterModeShootWithLimelight extends Command {
     m_shooterSubsystem.runShooter(rpmForDistance());
 
     if (theTimer.hasElapsed(5)
-        && m_joystick.getRightTriggerAxis() == 0
-        && m_joystick.getLeftTriggerAxis() == 0) {
+        && m_joystick.getRightTrigger() == 0
+        && m_joystick.getLeftTrigger() == 0) {
       m_isFinished = true;
       System.out.println("Timer elapsed and exited");
     }
@@ -263,40 +266,40 @@ public class R2Jesu_ShooterModeShootWithLimelight extends Command {
    // } 
 
     boolean m_shotpossible = true;
-    SmartDashboard.putBoolean("ShotPossible", m_shotpossible);
+    Telemetry.log("ShotPossible", m_shotpossible);
     if (pose == null) {
       System.out.println("Null pose");
       // Limelight didn't return a pose estimate; fall back to a safe default RPM
       m_shotpossible = false;
-      SmartDashboard.putNumber("Shoot RPM1", kRpms[0]);
-      SmartDashboard.putBoolean(
+      Telemetry.log("Shoot RPM1", kRpms[0]);
+      Telemetry.log(
           "impossibleShot",
           m_shotpossible); // what is this printing out if we are returning default velocity?
       return m_defaultVelocity; // default velocity to return set in variable section
     }
     // avgTagDist is off by 1-4 inches; suspect angles are the problem
     double dMeters = pose.avgTagDist;
-    SmartDashboard.putNumber("dmeter", dMeters);
+    Telemetry.log("dmeter", dMeters);
     // Calculate velocity based on projectile motion equation
     // limelight distance plus radius of hoop and setback of launcher from
     m_xLaunchDistance = dMeters + m_hoopRadius + m_launcherSetback;
-    SmartDashboard.putNumber("distance", m_xLaunchDistance);
+    Telemetry.log("distance", m_xLaunchDistance);
 
     // g*Xsquared  acceleration gravity * distance to center of target squared
     m_numerator = m_gAccelGravity * Math.pow(m_xLaunchDistance, 2); // g*xsquared measured in meters
-    SmartDashboard.putNumber("numerator", m_numerator);
+    Telemetry.log("numerator", m_numerator);
 
     // 2*cos squared(theta)(x tan(theta)-y measured in radians
     m_denominator =
         2
             * Math.pow(Math.cos(m_tLaunchAngle), 2)
             * (m_xLaunchDistance * Math.tan(m_tLaunchAngle) - m_yLaunchHeight);
-    SmartDashboard.putNumber("denominator", m_denominator);
+    Telemetry.log("denominator", m_denominator);
 
     // make sure shot is physically possible, if not ... do ??? nothing ??? LED light???
     if (m_denominator <= 0) {
       m_shotpossible = false;
-      SmartDashboard.putBoolean("impossibleShot", m_shotpossible);
+      Telemetry.log("impossibleShot", m_shotpossible);
       if (runVelocity > 0.0) {
         return runVelocity; 
       } else {
@@ -308,11 +311,11 @@ public class R2Jesu_ShooterModeShootWithLimelight extends Command {
       // m/s is 251 RPM
       m_shotpossible = true;
       double m_factor = 2.1; // multiplier for basketball-fuel conversion
-      SmartDashboard.putBoolean("impossibleShot", m_shotpossible);
+      Telemetry.log("impossibleShot", m_shotpossible);
       m_kRpmsCalc = (Math.sqrt(m_numerator / m_denominator) * 187.97);
       double m_maxVelocity =
           5000.0; // max velocity for motor, if number is greater than this only send the max
-      SmartDashboard.putNumber(
+      Telemetry.log(
           "kRpms Calc", Math.clamp(m_kRpmsCalc * m_factor, 0.0, m_maxVelocity));
       runVelocity =
           Math.clamp(

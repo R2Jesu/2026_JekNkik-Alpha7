@@ -27,7 +27,13 @@ import org.wpilib.telemetry.TelemetryTable;
 // import org.wpilib.math.geometry.Pose2d;
 import org.wpilib.command2.Command;
 import org.wpilib.command2.CommandScheduler;
-import frc.robot.utilities.LimelightHelpers;
+
+import com.limelightvision.IMUMode;
+import com.limelightvision.Limelight;
+import com.limelightvision.LimelightResults;
+import com.limelightvision.PoseEstimate;
+import com.limelightvision.PoseEstimateType;
+
 // import frc.robot.utilities.LimelightHelpers.PoseEstimate;
 import java.util.ArrayList;
 import java.util.List;
@@ -50,7 +56,8 @@ public class Robot extends TimedRobot {
   double omegaRPS; // R2JESU
   Optional<Alliance> alliance = MatchState.getAlliance();
   private List<Double> trenchTags = new ArrayList<>();
-  LimelightHelpers.PoseEstimate myLimelightPose; 
+  Limelight frontCamera = new Limelight("limelight");
+  PoseEstimate myLimelightPose; 
 
   boolean trenchHazard;
   public static boolean perspectiveSet;
@@ -83,7 +90,7 @@ public class Robot extends TimedRobot {
       m_robotContainer.m_robotDrive.getPigeon2().setYaw(0.0);
     }  */
     m_autonomousCommand = m_robotContainer.getAutonomousCommand();
-    LimelightHelpers.SetIMUMode(Constants.kLimelightName, 1);
+    frontCamera.setIMUMode(IMUMode.EXTERNAL_SEED_INTERNAL); 
     /*  void initSendable(SendableBuilder builder) {
             builder.setSmartDashboardType("SwerveDrive");
 
@@ -150,23 +157,20 @@ public class Robot extends TimedRobot {
     CommandScheduler.getInstance().run();
 
     // Limelight addition
-    LimelightHelpers.SetRobotOrientation(
-        Constants.kLimelightName,
-        m_robotContainer.m_robotDrive.getState().RawHeading.getDegrees(),
-        0,
-        0,
-        0,
-        0,
-        0);
+    Limelight.setSharedRobotOrientation(
+    
+        m_robotContainer.m_robotDrive.getState().RawHeading.getDegrees()
+        );
 /*     alliance = MatchState.getAlliance();
     if (alliance.get() == Alliance.RED && teleopEra) {
     myLimelightPose =
         LimelightHelpers.getBotPoseEstimate_wpiRed_MegaTag2(
             Constants.kLimelightName);
     } else { */
+      LimelightResults frame = frontCamera.getLatestResults();
     myLimelightPose = 
-        LimelightHelpers.getBotPoseEstimate_wpiBlue_MegaTag2(
-            Constants.kLimelightName);
+        frontCamera.getPoseEstimate(frame, PoseEstimateType.MT2_WPIBLUE);
+             
   //  } 
  // changed "limelight" to constant for consistency
     // MEE PHX6ex? omegaRps = Units.radiansToRotations(driveState.Speeds.omega);
